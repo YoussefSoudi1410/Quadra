@@ -1,0 +1,41 @@
+import pytest
+
+from engine.core.parser import parse_function, parse_function_xy
+from engine.ode.euler import euler
+
+
+def test_first_step_by_hand():
+    f = parse_function_xy("x + y")
+    res = euler(f, 0, 1, 0.1, 0.1)
+    assert res.steps[0]["f(x,y)"] == pytest.approx(1)
+    assert res.steps[0]["y_next"] == pytest.approx(1.1)
+
+
+def test_against_exact_solution():
+    f = parse_function_xy("x + y")
+    exact = parse_function("2*exp(x) - x - 1")
+    res = euler(f, 0, 1, 0.1, 0.5, exact)
+    assert res.converged
+    assert len(res.steps) == 5
+    assert res.steps[-1]["error"] < 0.08
+
+
+def test_h_must_divide_range():
+    f = parse_function_xy("y")
+    with pytest.raises(ValueError, match="multiple of h"):
+        euler(f, 0, 1, 0.3, 1)
+
+
+def test_bad_inputs():
+    f = parse_function_xy("y")
+    with pytest.raises(ValueError):
+        euler(f, 0, 1, 0, 1)
+    with pytest.raises(ValueError):
+        euler(f, 1, 1, 0.1, 0.5)
+
+
+def test_blow_up_is_reported():
+    f = parse_function_xy("exp(100*y)")
+    res = euler(f, 0, 1, 0.5, 5)
+    assert not res.converged
+    assert "blew up" in res.message

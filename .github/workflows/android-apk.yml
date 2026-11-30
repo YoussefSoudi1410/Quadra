@@ -1,0 +1,58 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  build-apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.5"
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        working-directory: mobile/More
+        run: flutter pub get
+
+      - name: Run analysis
+        working-directory: mobile/More
+        run: flutter analyze
+
+      - name: Run tests
+        working-directory: mobile/More
+        run: flutter test
+
+      - name: Build APK
+        working-directory: mobile/More
+        run: flutter build apk --debug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: numerical-solver-debug-apk
+          path: mobile/More/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error

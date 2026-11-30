@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Desktop packaging and test output
+build/
+dist/
+
+# Flutter generated output
+mobile/More/build/
+mobile/More/.dart_tool/
+mobile/More/android/.gradle/
+mobile/More/android/app/build/
+mobile/More/android/build/
+mobile/More/ios/Pods/
+mobile/More/.flutter-plugins
+mobile/More/.flutter-plugins-dependencies
+
+# Local IDE and OS files
+.vscode/
+.DS_Store
