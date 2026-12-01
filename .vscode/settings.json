@@ -1,5 +1,8 @@
 {
   "python.testing.pytestArgs": ["tests"],
   "python.testing.pytestEnabled": true,
-  "files.exclude": { "**/__pycache__": true }
+  "files.exclude": {
+    "**/__pycache__": true
+  },
+  "cmake.sourceDirectory": "E:/Projects/numerical-solver-v3/numerical-solver/mobile/windows"
 }

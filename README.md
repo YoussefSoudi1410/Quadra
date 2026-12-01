@@ -3,18 +3,18 @@
 BSE201 - Numerical Analysis project (Ahram Canadian University, Fall 2026).
 
 ## Methods
-| Group | Methods |
-|---|---|
-| Root finding | Bisection, Newton-Raphson, Secant, Fixed Point |
-| Interpolation | Newton Divided Difference, Lagrange |
-| Integration | Simpson (picks 1/3, 3/8 or both from n), Trapezoidal |
-| ODE | Runge-Kutta 4 |
+| Group         | Methods                                              |
+| ------------- | ---------------------------------------------------- |
+| Root finding  | Bisection, Newton-Raphson, Secant, Fixed Point       |
+| Interpolation | Newton Divided Difference, Lagrange                  |
+| Integration   | Simpson (picks 1/3, 3/8 or both from n), Trapezoidal |
+| ODE           | Runge-Kutta 4                                        |
 
 ## Structure
 - `engine/`  : the numerical methods (pure Python, no UI)
 - `desktop/` : customtkinter GUI (`main.py`) and the plot widget
-- `backend/` : FastAPI layer for the Flutter app (later)
-- `mobile/`  : Flutter app (later)
+- `backend/` : `service.py` (one `solve()` for every method) + `local_server.py` (offline server used by the mobile app)
+- `mobile/`  : Flutter app, runs this same engine on the phone (see `mobile/README.md`)
 - `tests/`   : engine tests
 - `docs/`    : report, screenshots, flowcharts
 

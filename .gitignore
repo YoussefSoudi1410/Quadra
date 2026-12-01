@@ -1,6 +1,15 @@
 .venv/
 __pycache__/
 *.pyc
+*.exe
+*.zip
+.pytest_cache/
+.idea/
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
 
 # Desktop packaging and test output
 build/
