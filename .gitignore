@@ -1,30 +1,48 @@
+# Python
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+
+# Environment
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build and packaging
+build/
+dist/
 *.exe
 *.zip
-.pytest_cache/
-.idea/
-__pycache__/
-*.pyc
-venv/
-.venv/
-.env
+*.pkg
+*.packaging
 
-# Desktop packaging and test output
+# Mobile App (not ready yet)
+mobile/
+# Build outputs
 build/
 dist/
 
-# Flutter generated output
-mobile/More/build/
-mobile/More/.dart_tool/
-mobile/More/android/.gradle/
-mobile/More/android/app/build/
-mobile/More/android/build/
-mobile/More/ios/Pods/
-mobile/More/.flutter-plugins
-mobile/More/.flutter-plugins-dependencies
+# Mobile project (not ready yet)
+mobile/
 
-# Local IDE and OS files
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment and IDE
+.env
+.idea/
 .vscode/
-.DS_Store
