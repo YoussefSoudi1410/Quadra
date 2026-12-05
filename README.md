@@ -20,7 +20,7 @@ Built for **BSE201 – Numerical Analysis**, Ahram Canadian University, Fall 202
 ## Supported methods
 
 | Group         | Methods                                                         |
-| ------------- | --------------------------------------------------------------- |
+
 | Root finding  | Bisection, Newton-Raphson, Secant, Fixed Point                  |
 | Interpolation | Newton Divided Difference, Lagrange                             |
 | Integration   | Trapezoidal, Simpson (automatically picks 1/3, 3/8 or both from `n`) |
@@ -30,7 +30,7 @@ Built for **BSE201 – Numerical Analysis**, Ahram Canadian University, Fall 202
 
 Requires Python 3.10+ (the code uses `float | None` type hints).
 
-```bash
+bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # macOS / Linux
@@ -54,7 +54,7 @@ Dependencies: `customtkinter` (GUI), `matplotlib` (plots), `sympy` (parsing, sym
 ### Writing functions and numbers
 
 | You type            | Meaning                                        |
-| ------------------- | ---------------------------------------------- |
+
 | `x**3 - x - 2`      | powers with `**` or `^`                        |
 | `5x`, `2(x+1)`      | implicit multiplication is understood          |
 | `sin(x)`, `exp(x)`, `ln(x)` | standard functions (`ln` = natural log) |
@@ -74,11 +74,11 @@ flowchart TD
     M["mobile app (Flutter)"] -->|"HTTP on 127.0.0.1"| L["backend/local_server.py"]
     L --> S["backend/service.py<br/>solve(method, inputs)"]
     S --> E["engine/<br/>pure Python numerical methods"]
-```
+
 
 **1. `engine/` — the math.** Every method is a plain function that takes Python numbers and callables and returns a `SolverResult`:
 
-```python
+python
 @dataclass
 class SolverResult:
     value: float | None      # the answer (root, integral, y(x_end), P(x_eval))
@@ -86,7 +86,7 @@ class SolverResult:
     converged: bool
     message: str             # human-readable summary or failure reason
     extra: dict              # method-specific data (polynomial text, xs/ys for plots, ...)
-```
+
 
 Because every method returns the same shape, the GUI can render any of them with the same table and summary code. The engine has no UI code and no I/O.
 
@@ -107,7 +107,7 @@ Because every method returns the same shape, the GUI can render any of them with
 All of these stop when the change between two iterations (`error`) drops below the tolerance, and give up after 100 iterations by default.
 
 | Method | Iteration | Needs | Notes |
-| ------ | --------- | ----- | ----- |
+
 | Bisection | `c = (a + b) / 2`, keep the half where the sign changes | `a`, `b` with `f(a)·f(b) < 0` | Always converges when the sign condition holds. Error is `\|c − c_old\|`, so the first row has no error. |
 | Newton-Raphson | `x_new = x − f(x) / f'(x)` | `x0` | `f'` is computed symbolically. Stops with a message if `f'(x) = 0`. |
 | Secant | `x2 = x1 − f(x1)(x1 − x0) / (f(x1) − f(x0))` | `x0`, `x1` | Like Newton without a derivative. Stops if `f(x0) = f(x1)`. |
@@ -129,7 +129,7 @@ x values must be distinct and you need at least 2 points.
 All rules split `[a, b]` into `n` equal intervals of width `h = (b − a) / n` and list every node with its coefficient and term.
 
 | Rule | Formula | `n` must be |
-| ---- | ------- | ----------- |
+
 | Trapezoidal | `h/2 · [f₀ + 2f₁ + … + 2fₙ₋₁ + fₙ]` | any integer ≥ 1 |
 | Simpson 1/3 | `h/3 · [f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ]` | even |
 | Simpson 3/8 | `3h/8 · [f₀ + 3f₁ + 3f₂ + 2f₃ + 3f₄ + … + fₙ]` | a multiple of 3 |
@@ -147,7 +147,7 @@ The GUI version (`simpson_report`) also explains, for each rule, whether it appl
 Give `f(x, y)`, the starting point `x0`, `y0`, the step `h`, and `x end`. Optionally add the exact solution `y(x)` and the table will show the exact value and the error at every step.
 
 | Method | Step |
-| ------ | ---- |
+
 | Euler | `y_next = y + h·f(x, y)` |
 | Modified Euler (Heun) | predict `y* = y + h·k1`, then `y_next = y + h/2·(k1 + k2)` with `k2 = f(x + h, y*)` |
 | Runge-Kutta 4 | `y_next = y + h/6·(k1 + 2k2 + 2k3 + k4)` |
@@ -159,7 +159,7 @@ Give `f(x, y)`, the starting point `x0`, `y0`, the step `h`, and `x end`. Option
 With the default inputs the app reproduces these results:
 
 | Problem | Result |
-| ------- | ------ |
+
 | Bisection, `x**3 - x - 2` on [1, 2], tol `1e-6` | root ≈ 1.52138042 in 20 iterations |
 | Newton-Raphson, same function, `x0 = 1.5` | root ≈ 1.52137971 in 3 iterations |
 | Simpson, `sin(x)` on [0, π], `n = 5` | ≈ 2.00344119 (1/3 on 2 intervals + 3/8 on 3) |
@@ -182,7 +182,7 @@ Success returns `ok`, `method`, `value`, `headline`, `message`, `converged`, `co
 ### Method names and their inputs
 
 | `method`                          | `inputs` keys |
-| --------------------------------- | ------------- |
+
 | `bisection`                       | `function`, `a`, `b`, `tol` |
 | `newton_raphson`                  | `function`, `x0`, `tol` |
 | `secant`                          | `function`, `x0`, `x1`, `tol` |
@@ -198,7 +198,7 @@ Values can be numbers or text (`"pi"`, `"1e-6"`). `solve()` is the same function
 `backend/local_server.py` uses only the Python standard library, so there is nothing compiled to ship inside a mobile app. It listens on `127.0.0.1`, so nothing leaves the device.
 
 | Request | Response |
-| ------- | -------- |
+
 | `GET /health` | `{"ok": true, "methods": [...]}` |
 | `POST /solve` with `{"method": "...", "inputs": {...}}` | the same dict as `solve()` |
 
@@ -236,13 +236,17 @@ numerical-solver/
 └── requirements.txt
 ```
 
+HEAD
 The Flutter app lives in `mobile/` and runs this same engine on the phone through `backend/local_server.py`. See `mobile/README.md` for its setup.
+
+The Flutter app lives in `mobile/More/`. It contains a Dart port of this engine (`mobile/More/lib/engine/`), so it runs fully offline on the phone. A test compares it with the Python results; see `mobile/More/README.md`.
+ f3a29e4 (Update workflow, README and gitignore for the mobile app)
 
 ## Testing
 
-```bash
+bash
 pytest
-```
+
 
 The tests cover the parser, every integration rule, the Simpson rule-selection logic, interpolation, Fixed Point, Secant, the three ODE solvers, and `backend.service.solve()`.
 

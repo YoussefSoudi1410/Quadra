@@ -27,13 +27,11 @@ dist/
 *.packaging
 
 # Mobile App (not ready yet)
-mobile/
 # Build outputs
 build/
 dist/
 
 # Mobile project (not ready yet)
-mobile/
 
 # Python
 .venv/
