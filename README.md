@@ -20,6 +20,7 @@ Built for **BSE201 – Numerical Analysis**, Ahram Canadian University, Fall 202
 - [Testing](#testing)
 - [Building the Windows installer](#building-the-windows-installer)
 - [Adding a new method](#adding-a-new-method)
+- [License](#license)
 
 ## Download
 
@@ -334,3 +335,11 @@ For a full setup wizard, install [Inno Setup 6](https://jrsoftware.org/isdl.php)
 3. Add an entry to `METHODS` in `desktop/main.py` (label, default inputs, table columns) and, if it needs a new kind of input form, a `solve_...` function.
 4. Add `tests/test_your_method.py`.
 5. Port it to the phone app: add the method in `mobile/More/lib/engine/`, register it in `solver_service.dart`, add its fields in `lib/features/solver/method_specs.dart`, add a case to `tool/gen_golden.py`, and run it to refresh `test/golden_cases.json`.
+
+## License
+
+Quadra is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for the copyright notice.
+
+Copyright 2026 Youssef Soudi.
+
+The name "Quadra" and the logo are not covered by this license (see Section 6 of the license). Forks and redistributions should use a different name and logo.
