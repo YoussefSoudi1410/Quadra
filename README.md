@@ -1,6 +1,6 @@
 # Numerical Methods Solver
 
-[![Build Android APK](https://github.com/YoussefSoudi1410/numerical-solver/actions/workflows/android-apk.yml/badge.svg)](https://github.com/YoussefSoudi1410/numerical-solver/actions/workflows/android-apk.yml)
+[![Build Android APK](https://github.com/YoussefSoudi1410/Quadra/actions/workflows/android-apk.yml/badge.svg)](https://github.com/YoussefSoudi1410/Quadra/actions/workflows/android-apk.yml)
 
 A calculator for the core numerical analysis methods, for **Windows** and **Android**. Type a function, pick a method, and get the answer, the full step-by-step table, and a plot.
 
