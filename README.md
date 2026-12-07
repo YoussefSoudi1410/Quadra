@@ -30,7 +30,7 @@ Built for **BSE201 – Numerical Analysis**, Ahram Canadian University, Fall 202
 
 To install the APK, open it on your phone and allow **Install unknown apps** when Android asks. The app works fully offline.
 
-You can also build the APK yourself: open the **Actions** tab, pick the latest **Build Android APK** run, and download the `numerical-solver-debug-apk` artifact.
+You can also build the APK yourself: open the **Actions** tab, pick the latest **Build Android APK** run, and download the `numerical-solver-release-apks` artifact. Inside, `app-arm64-v8a-release.apk` is the small build for almost every modern phone, and `app-release.apk` works on any phone.
 
 ## Supported methods
 
@@ -223,7 +223,7 @@ mobile/More/
 python mobile/More/tool/gen_golden.py
 ```
 
-**Android build in CI.** `.github/workflows/android-apk.yml` runs on every push to `main`: `flutter pub get`, `flutter analyze`, `flutter test`, then `flutter build apk --debug`, and uploads `app-debug.apk` as the `numerical-solver-debug-apk` artifact. To build a smaller release APK locally, run `flutter build apk --release` inside `mobile/More`.
+**Android build in CI.** `.github/workflows/android-apk.yml` runs on every push to `main`: `flutter pub get`, `flutter analyze`, `flutter test`, then builds release APKs (one universal APK and one per CPU type with `--split-per-abi`) and uploads them as the `numerical-solver-release-apks` artifact. The release APKs are currently signed with the debug key; before the first public release they will be signed with a private release key.
 
 ## Backend API
 

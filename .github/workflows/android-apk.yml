@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build debug APK
+    name: Build release APKs
     runs-on: ubuntu-latest
 
     steps:
@@ -46,13 +46,19 @@ jobs:
         working-directory: mobile/More
         run: flutter test
 
-      - name: Build APK
+      - name: Build APKs (universal + one per CPU type)
         working-directory: mobile/More
-        run: flutter build apk --debug
+        run: |
+          mkdir -p apks
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk apks/
+          flutter build apk --release --split-per-abi
+          cp build/app/outputs/flutter-apk/app-*-release.apk apks/
+          ls -lh apks
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: numerical-solver-debug-apk
-          path: mobile/More/build/app/outputs/flutter-apk/app-debug.apk
+          name: numerical-solver-release-apks
+          path: mobile/More/apks/*.apk
           if-no-files-found: error

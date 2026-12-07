@@ -25,7 +25,7 @@ flutter run            # phone or emulator
 flutter test           # engine golden tests + widget tests
 ```
 
-The GitHub Action `Build Android APK` builds `app-debug.apk` from this folder.
+The GitHub Action `Build Android APK` builds the release APKs from this folder (artifact `numerical-solver-release-apks`).
 
 ## Keeping it equal to the Python engine
 
