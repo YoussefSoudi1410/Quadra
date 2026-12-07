@@ -17,14 +17,16 @@ class _Series {
   ];
 
   static List<_Series> parse(Object? raw) => [
-    for (final m in (raw as List? ?? const []).cast<Map<String, Object?>>())
-      _Series(
-        '${m['role']}',
-        '${m['label'] ?? ''}',
-        _numbers(m['xs']),
-        _numbers(m['ys']),
-      ),
+    for (final item in (raw as List? ?? const []))
+      _fromMap((item as Map).cast<String, Object?>()),
   ];
+
+  static _Series _fromMap(Map<String, Object?> m) => _Series(
+    '${m['role']}',
+    '${m['label'] ?? ''}',
+    _numbers(m['xs']),
+    _numbers(m['ys']),
+  );
 }
 
 Color _roleColor(String role, ColorScheme scheme) {
@@ -48,34 +50,59 @@ Color _roleColor(String role, ColorScheme scheme) {
 }
 
 /// Draws the `plot` map returned by the engine (curves, points, y-limits).
-class PlotView extends StatelessWidget {
+/// The data is parsed once per result, not on every rebuild.
+class PlotView extends StatefulWidget {
   const PlotView({super.key, required this.plot});
 
-  final Map<String, Object?> plot;
+  final Object plot;
+
+  @override
+  State<PlotView> createState() => _PlotViewState();
+}
+
+class _PlotViewState extends State<PlotView> {
+  late List<_Series> _curves;
+  late List<_Series> _points;
+  List<double>? _ylim;
+
+  @override
+  void initState() {
+    super.initState();
+    _parse();
+  }
+
+  @override
+  void didUpdateWidget(PlotView old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.plot, widget.plot)) _parse();
+  }
+
+  void _parse() {
+    final plot = (widget.plot as Map).cast<String, Object?>();
+    _curves = _Series.parse(plot['curves']);
+    _points = _Series.parse(plot['points']);
+    final raw = plot['ylim'] as List?;
+    _ylim = raw == null ? null : [for (final v in raw) (v as num).toDouble()];
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final curves = _Series.parse(plot['curves']);
-    final points = _Series.parse(plot['points']);
-    final ylimRaw = plot['ylim'] as List?;
-    final ylim = ylimRaw == null
-        ? null
-        : [for (final v in ylimRaw) (v as num).toDouble()];
-
-    final legend = [...curves, ...points].where((s) => s.label.isNotEmpty);
+    final legend = [..._curves, ..._points].where((s) => s.label.isNotEmpty);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AspectRatio(
-          aspectRatio: 1.5,
-          child: CustomPaint(
-            painter: _PlotPainter(
-              curves: curves,
-              points: points,
-              ylim: ylim,
-              scheme: scheme,
+        RepaintBoundary(
+          child: AspectRatio(
+            aspectRatio: 1.5,
+            child: CustomPaint(
+              painter: _PlotPainter(
+                curves: _curves,
+                points: _points,
+                ylim: _ylim,
+                scheme: scheme,
+              ),
             ),
           ),
         ),
@@ -290,5 +317,9 @@ class _PlotPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PlotPainter old) => true;
+  bool shouldRepaint(_PlotPainter old) =>
+      !identical(old.curves, curves) ||
+      !identical(old.points, points) ||
+      !identical(old.ylim, ylim) ||
+      old.scheme != scheme;
 }

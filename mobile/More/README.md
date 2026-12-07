@@ -12,7 +12,7 @@ lib/
 │   ├── interpolation.dart  newton_divided, lagrange
 │   ├── integration.dart    trapezoidal, simpson_13, simpson_38, simpson
 │   ├── ode.dart            euler, modified_euler, runge_kutta4
-│   └── solver_service.dart solve(method, inputs): same input names and output as backend/service.py
+│   └── solver_service.dart solve(method, inputs): same inputs and values as backend/service.py (table as columns + rows)
 └── features/        screens: home, one screen per family, result table, plot
 ```
 

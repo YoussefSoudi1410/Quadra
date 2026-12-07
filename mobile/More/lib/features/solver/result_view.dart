@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../../engine/format.dart';
 import 'plot_view.dart';
+import 'steps_table.dart';
 
 /// Shows what `solve()` returned: headline, message, plot and the steps table.
 class ResultView extends StatelessWidget {
@@ -9,12 +10,35 @@ class ResultView extends StatelessWidget {
 
   final Map<String, Object?> result;
 
-  static const _maxRows = 200;
+  /// The steps as CSV text, ready to paste into a spreadsheet.
+  static String _csv(List<String> columns, List<Object?> rows) {
+    String field(Object? v) {
+      if (v == null) return '';
+      final text = v is double ? v.toString() : '$v';
+      return text.contains(RegExp('[",\\n]'))
+          ? '"${text.replaceAll('"', '""')}"'
+          : text;
+    }
 
-  static String _cell(Object? v) {
-    if (v == null) return '—';
-    if (v is double) return fmtG(v, 8);
-    return '$v';
+    final out = StringBuffer(columns.map(field).join(','));
+    for (final r in rows) {
+      out
+        ..writeln()
+        ..write((r as List).map(field).join(','));
+    }
+    return out.toString();
+  }
+
+  static Future<void> _copyCsv(
+    BuildContext context,
+    List<String> columns,
+    List<Object?> rows,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: _csv(columns, rows)));
+    messenger.showSnackBar(
+      SnackBar(content: Text('Copied ${rows.length} rows as CSV')),
+    );
   }
 
   @override
@@ -48,11 +72,11 @@ class ResultView extends StatelessWidget {
     final converged = result['converged'] == true;
     final message = (result['message'] as String?) ?? '';
     final polynomial = result['polynomial'] as String?;
-    final plot = result['plot'] as Map<String, Object?>?;
-    final columns = ((result['columns'] as List?) ?? const []).cast<String>();
-    final steps = ((result['steps'] as List?) ?? const [])
-        .cast<Map<String, Object?>>();
-    final shown = steps.take(_maxRows).toList();
+    final plot = result['plot'];
+    final columns = ((result['columns'] as List?) ?? const [])
+        .map((e) => '$e')
+        .toList();
+    final rows = (result['rows'] as List?) ?? const <Object?>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,7 +137,7 @@ class ResultView extends StatelessWidget {
             ),
           ),
         ],
-        if (steps.isNotEmpty) ...[
+        if (rows.isNotEmpty) ...[
           const SizedBox(height: 12),
           Card(
             child: Padding(
@@ -121,47 +145,25 @@ class ResultView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Steps (${steps.length})',
-                    style: text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Steps (${rows.length})',
+                          style: text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _copyCsv(context, columns, rows),
+                        icon: const Icon(Icons.copy, size: 18),
+                        label: const Text('Copy CSV'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: DataTable(
-                      columnSpacing: 20,
-                      columns: [
-                        for (final c in columns)
-                          DataColumn(
-                            label: Text(
-                              c,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                      ],
-                      rows: [
-                        for (final s in shown)
-                          DataRow(
-                            cells: [
-                              for (final c in columns)
-                                DataCell(Text(_cell(s[c]))),
-                            ],
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (steps.length > _maxRows)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Showing the first $_maxRows of ${steps.length} rows.',
-                        style: text.bodySmall,
-                      ),
-                    ),
+                  StepsTable(columns: columns, rows: rows),
                 ],
               ),
             ),

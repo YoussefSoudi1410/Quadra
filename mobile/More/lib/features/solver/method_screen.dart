@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../engine/solver_service.dart';
 import 'method_specs.dart';
 import 'result_view.dart';
+import 'solve_runner.dart';
 
 /// One screen for a whole family of methods: pick a method, fill the fields,
 /// press Solve. The engine runs on the phone, so everything works offline.
@@ -20,6 +20,7 @@ class _MethodScreenState extends State<MethodScreen> {
   int _selected = 0;
   final Map<String, TextEditingController> _controllers = {};
   final Map<String, Map<String, Object?>> _results = {};
+  bool _busy = false;
 
   MethodSpec get _method => widget.methods[_selected];
 
@@ -38,13 +39,26 @@ class _MethodScreenState extends State<MethodScreen> {
     super.dispose();
   }
 
-  void _solve() {
+  Future<void> _solve() async {
+    if (_busy) return;
     FocusScope.of(context).unfocus();
     final m = _method;
     final inputs = <String, Object?>{
       for (final f in m.fields) f.key: _controller(m, f).text,
     };
-    setState(() => _results[m.id] = solve(m.id, inputs));
+    setState(() => _busy = true);
+
+    Map<String, Object?> result;
+    try {
+      result = await solveRunner(m.id, inputs);
+    } catch (e) {
+      result = {'ok': false, 'method': m.id, 'error': 'Unexpected error: $e'};
+    }
+    if (!mounted) return;
+    setState(() {
+      _results[m.id] = result;
+      _busy = false;
+    });
   }
 
   @override
@@ -95,12 +109,22 @@ class _MethodScreenState extends State<MethodScreen> {
               ),
             const SizedBox(height: 4),
             FilledButton.icon(
-              onPressed: _solve,
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Solve'),
+              onPressed: _busy ? null : _solve,
+              icon: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.play_arrow),
+              label: Text(_busy ? 'Solving…' : 'Solve'),
             ),
             const SizedBox(height: 20),
-            if (result != null) ResultView(result: result),
+            if (result != null)
+              Opacity(
+                opacity: _busy ? 0.5 : 1,
+                child: ResultView(result: result),
+              ),
           ],
         ),
       ),

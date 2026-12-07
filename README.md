@@ -128,7 +128,7 @@ Because every method returns the same shape, the GUI can render any of them with
 
 **3. `desktop/` — the GUI.** `main.py` reads the text fields, parses them with the engine's parser, calls the right engine function, then fills the table, summary cards and plot (`widgets/plot_widget.py`, matplotlib embedded in Tk). All errors are caught and shown in red instead of crashing.
 
-**4. `backend/` — one entry point for every front end.** `service.solve(method, inputs)` accepts a method name and a dict of text/number inputs, runs the matching engine function, and returns a JSON-safe dict that already contains the table columns, a headline, and ready-to-draw plot data. It never raises: failures come back as `{"ok": false, "error": "..."}`. The Dart port in the mobile app has the same `solve()` with the same input names and output.
+**4. `backend/` — one entry point for every front end.** `service.solve(method, inputs)` accepts a method name and a dict of text/number inputs, runs the matching engine function, and returns a JSON-safe dict that already contains the table columns, a headline, and ready-to-draw plot data. It never raises: failures come back as `{"ok": false, "error": "..."}`. The Dart port in the mobile app has the same `solve()` with the same input names and the same values; the only difference is that the steps table comes back compactly as `columns` plus `rows` (lists of values) instead of one dict per row.
 
 ## The methods in detail
 
@@ -215,7 +215,7 @@ mobile/More/
 └── tool/                  gen_golden.py, verify.dart
 ```
 
-**Screens.** The home screen lists the four groups. Each group screen has chips to pick the method, the input fields, a **Solve** button, and below it the result: headline, message, plot, and the steps table (the first 200 rows are shown for very long runs). Errors appear in a red card with the same messages as the desktop app. The plot is drawn with Flutter's `CustomPaint`, so the app has no third-party dependencies.
+**Screens.** The home screen lists the four groups. Each group screen has chips to pick the method, the input fields, a **Solve** button, and below it the result: headline, message, plot, and the steps table. The table shows every row and loads them lazily while you scroll, so even 100 000 rows stay smooth, and **Copy CSV** puts all rows on the clipboard. The calculation runs in a background isolate, so the screen never freezes. Errors appear in a red card with the same messages as the desktop app. The plot is drawn with Flutter's `CustomPaint`, so the app has no third-party dependencies.
 
 **Keeping Dart equal to Python.** `test/golden_cases.json` holds 58 cases produced by the Python engine (`tool/gen_golden.py`). `flutter test` checks that the Dart engine returns the same values, messages, table columns and rows. If you change a method in Python, regenerate the cases from the repository root and make the Dart side pass again:
 

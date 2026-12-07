@@ -397,6 +397,26 @@ _Runner _runIntegration(
   };
 }
 
+/// At most [max] points for drawing a curve (the last point is always kept).
+(List<double>, List<double>) _thin(
+  List<double> xs,
+  List<double> ys, [
+  int max = 1500,
+]) {
+  if (xs.length <= max) return (xs, ys);
+  final stride = (xs.length / max).ceil();
+  final tx = <double>[], ty = <double>[];
+  for (var i = 0; i < xs.length; i += stride) {
+    tx.add(xs[i]);
+    ty.add(ys[i]);
+  }
+  if ((xs.length - 1) % stride != 0) {
+    tx.add(xs.last);
+    ty.add(ys.last);
+  }
+  return (tx, ty);
+}
+
 // ---------------------------------------------------------------------------
 // Differential equations  y' = f(x, y)
 // ---------------------------------------------------------------------------
@@ -434,7 +454,8 @@ _Runner _runOde(
       );
       curves.add({'role': 'exact', 'label': 'exact y(x)', 'xs': ex, 'ys': ey});
     }
-    curves.add({'role': 'main', 'label': title, 'xs': xs, 'ys': ys});
+    final (drawX, drawY) = _thin(xs, ys);
+    curves.add({'role': 'main', 'label': title, 'xs': drawX, 'ys': drawY});
 
     return {
       'value': res.value,
@@ -474,13 +495,26 @@ final Map<String, _Runner> _runners = {
 
 List<String> availableMethods() => _runners.keys.toList()..sort();
 
+/// The steps table travels as `columns` + `rows` (lists of values) instead of
+/// one map per row: far less memory and copying for runs with 100 000 rows.
+void _compactSteps(Output out) {
+  final steps = ((out.remove('steps') as List?) ?? const []).cast<Row>();
+  final columns = ((out['columns'] as List?) ?? const []).cast<String>();
+  out['rows'] = [
+    for (final step in steps) [for (final c in columns) _cleanCell(step[c])],
+  ];
+}
+
+Object? _cleanCell(Object? v) => (v is double && !v.isFinite) ? null : v;
+
 Object? _clean(Object? obj) {
   if (obj == null || obj is bool || obj is String || obj is int) return obj;
   if (obj is double) return obj.isFinite ? obj : null;
   if (obj is Map) {
     return {
       for (final e in obj.entries)
-        if (e.value is! Function) e.key.toString(): _clean(e.value),
+        if (e.value is! Function)
+          e.key.toString(): e.key == 'rows' ? e.value : _clean(e.value),
     };
   }
   if (obj is List) return [for (final v in obj) _clean(v)];
@@ -499,6 +533,7 @@ Output solve(String method, Inputs inputs) {
       );
     }
     final out = runner(inputs);
+    _compactSteps(out);
     out['ok'] = true;
     out['method'] = method;
     out['elapsed_ms'] = timer.elapsedMicroseconds / 1000;

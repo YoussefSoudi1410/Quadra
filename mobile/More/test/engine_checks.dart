@@ -78,7 +78,12 @@ List<String> compareWithPython(GoldenCase c) {
   }
 
   final wantSteps = (want['steps'] as List).cast<Map>();
-  final gotSteps = (got['steps'] as List).cast<Map>();
+  // the Dart engine returns the table as columns + rows
+  final gotColumns = (got['columns'] as List).cast<String>();
+  final gotSteps = [
+    for (final row in (got['rows'] as List).cast<List>())
+      {for (var i = 0; i < gotColumns.length; i++) gotColumns[i]: row[i]},
+  ];
   if (wantSteps.length != gotSteps.length) {
     problems.add(
       'steps: python ${wantSteps.length} rows vs dart ${gotSteps.length}',
