@@ -24,6 +24,7 @@ from engine.ode.runge_kutta4 import runge_kutta4
 from engine.ode.euler import euler
 from engine.ode.modified_euler import modified_euler
 from desktop.widgets.plot_widget import PlotWidget
+from desktop.widgets.math_symbol_board import MathSymbolBoard
 
 # --- Theme system -----------------------------------------------------------
 THEMES = {
@@ -43,7 +44,7 @@ THEMES = {
     },
 }
 
-settings_path = Path.home() / ".numerical_solver_settings.json"
+settings_path = Path.home() / ".quadra_settings.json"
 
 
 def load_theme():
@@ -149,7 +150,7 @@ def fmt_g(v):
 
 
 app = ctk.CTk()
-app.title("Numerical Solver")
+app.title("Quadra")
 app.geometry("1280x820")
 app.minsize(980, 650)
 app.configure(fg_color=T["bg"])
@@ -160,7 +161,7 @@ def bundled_asset(relative_path):
         return str(Path(sys._MEIPASS) / relative_path)
     return str(Path(__file__).resolve().parent.parent / relative_path)
 
-icon_path = bundled_asset("assets/numerical_solver_icon.ico")
+icon_path = bundled_asset("assets/quadra.ico")
 try:
     app.iconbitmap(icon_path)
 except Exception:
@@ -423,7 +424,7 @@ brand_mark = ctk.CTkFrame(header, width=38, height=38, fg_color=T["primary"], co
 brand_mark.grid(row=0, column=0, padx=(20, 10), pady=17)
 ctk.CTkLabel(brand_mark, text="∑", text_color="#FFFFFF", font=("Segoe UI", 20, "bold")).place(relx=.5, rely=.5, anchor="center")
 
-title_label = ctk.CTkLabel(header, text="Numerical Solver", text_color=T["text"], font=("Segoe UI", 18, "bold"))
+title_label = ctk.CTkLabel(header, text="QUADRA", text_color=T["text"], font=("Segoe UI", 18, "bold"))
 title_label.grid(row=0, column=1, sticky="w")
 
 method_var = ctk.StringVar(value="Bisection")
@@ -454,9 +455,33 @@ setup_label.pack(anchor="w", padx=18, pady=(18, 14))
 f_box = ctk.CTkFrame(config_card, fg_color="transparent")
 f_label = ctk.CTkLabel(f_box, text="f(x)", text_color=T["muted"], anchor="w")
 f_label.pack(fill="x")
-f_entry = ctk.CTkEntry(f_box, height=38, fg_color=T["input"], border_color=T["border"],
+f_input_row = ctk.CTkFrame(f_box, fg_color="transparent")
+f_input_row.pack(fill="x", pady=(4, 0))
+f_input_row.grid_columnconfigure(0, weight=1)
+f_entry = ctk.CTkEntry(f_input_row, height=38, fg_color=T["input"], border_color=T["border"],
                        text_color=T["text"], placeholder_text="Example: x**3 - x - 2")
-f_entry.pack(fill="x", pady=(4, 10))
+f_entry.grid(row=0, column=0, sticky="ew")
+fx_button = ctk.CTkButton(
+    f_input_row, text="fx", width=42, height=38, corner_radius=8,
+    font=("Segoe UI", 13, "bold"), fg_color=T["card"],
+    hover_color=T["border"], text_color=T["primary"],
+    border_width=1, border_color=T["border"],
+)
+fx_button.grid(row=0, column=1, padx=(6, 0))
+math_board = MathSymbolBoard(f_box, f_entry, current_theme)
+math_board.pack(fill="x", pady=(8, 0))
+math_board.pack_forget()
+
+def toggle_math_board():
+    if math_board.winfo_manager():
+        math_board.pack_forget()
+        fx_button.configure(fg_color=T["card"], text_color=T["primary"])
+    else:
+        math_board.pack(fill="x", pady=(8, 0))
+        fx_button.configure(fg_color=T["primary"], text_color="#FFFFFF")
+        f_entry.focus_set()
+
+fx_button.configure(command=toggle_math_board)
 f_entry.bind("<Return>", lambda _event: solve())
 f_entry.bind("<KeyRelease>", lambda _event: update_solve_state())
 
@@ -649,6 +674,12 @@ def apply_theme(theme):
 
     for entry in (f_entry, tol_entry, iter_entry):
         entry.configure(fg_color=T["input"], border_color=T["border"], text_color=T["text"])
+    fx_button.configure(
+        fg_color=T["primary"] if math_board.winfo_manager() else T["card"],
+        hover_color=T["border"], text_color="#FFFFFF" if math_board.winfo_manager() else T["primary"],
+        border_color=T["border"],
+    )
+    math_board.set_theme(theme)
     for entry in param_entries.values():
         entry.configure(fg_color=T["input"], border_color=T["border"], text_color=T["text"])
 

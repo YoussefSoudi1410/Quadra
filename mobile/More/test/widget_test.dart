@@ -13,7 +13,7 @@ void main() {
   testWidgets('Home screen displays numerical methods', (tester) async {
     await tester.pumpWidget(const NumericalSolverApp());
 
-    expect(find.text('Numerical Solver'), findsOneWidget);
+    expect(find.text('QUADRA'), findsOneWidget);
     expect(find.text('Choose a method'), findsOneWidget);
     expect(find.text('Root Finding'), findsOneWidget);
   });
