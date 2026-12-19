@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Bookmark,
   BookOpen,
@@ -41,12 +41,26 @@ import { QuadraLogo } from './components/QuadraLogo';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { DashboardView } from './views/DashboardView';
-import { WorkspaceView } from './views/WorkspaceView';
-import { EquationSolverView } from './views/EquationSolverView';
-import { HistoryView } from './views/HistoryView';
-import { FormulasView } from './views/FormulasView';
-import { SettingsView } from './views/SettingsView';
-import { AboutView } from './views/AboutView';
+
+// Heavy / rarely-opened views are code-split to keep the first load small.
+const WorkspaceView = lazy(() =>
+  import('./views/WorkspaceView').then((m) => ({ default: m.WorkspaceView }))
+);
+const EquationSolverView = lazy(() =>
+  import('./views/EquationSolverView').then((m) => ({ default: m.EquationSolverView }))
+);
+const HistoryView = lazy(() =>
+  import('./views/HistoryView').then((m) => ({ default: m.HistoryView }))
+);
+const FormulasView = lazy(() =>
+  import('./views/FormulasView').then((m) => ({ default: m.FormulasView }))
+);
+const SettingsView = lazy(() =>
+  import('./views/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const AboutView = lazy(() =>
+  import('./views/AboutView').then((m) => ({ default: m.AboutView }))
+);
 
 type AppView =
   | 'dashboard'
@@ -338,6 +352,11 @@ export default function App() {
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 min-w-0">
+          <Suspense
+            fallback={
+              <div className="py-16 text-center text-sm opacity-60">Loading…</div>
+            }
+          >
           {view === 'dashboard' && (
             <DashboardView
               history={history}
@@ -405,6 +424,7 @@ export default function App() {
           )}
 
           {view === 'about' && <AboutView />}
+          </Suspense>
         </main>
       </div>
 

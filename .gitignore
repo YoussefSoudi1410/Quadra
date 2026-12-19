@@ -8,3 +8,11 @@ coverage/
 !.env.example
 release/
 
+
+# Gradle / Android Studio
+.gradle/
+quadra-android/build/
+quadra-android/app/build/
+quadra-android/local.properties
+.idea/
+*.patch

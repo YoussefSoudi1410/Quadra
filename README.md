@@ -139,6 +139,9 @@ npm run dev
 # Type-check
 npm run lint
 
+# Run the solver unit tests
+npm test
+
 # Build production bundle (with PWA service worker & manifest)
 npm run build
 
@@ -211,9 +214,10 @@ If you prefer packaging the **React web interface** as an offline APK instead of
 ```text
 .
 ├── .github/workflows/
+│   ├── ci.yml                      # Lint + unit tests + web build on every push/PR
 │   └── build-android-apk.yml       # Cloud CI workflow producing QUADRA-debug.apk
 ├── src/                            # Web & Electron React/TypeScript application
-│   ├── engine/                     # 14 numerical solvers & unified registry
+│   ├── engine/                     # 14 numerical solvers & unified registry (pure TypeScript; originally prototyped in Python)
 │   │   ├── core/                   # Safe parser, symbolic derivatives, validators
 │   │   ├── root_finding/           # Bisection, Newton-Raphson, Secant, Fixed-Point
 │   │   ├── integration/            # Trapezoidal, Simpson 1/3, 3/8, Auto, Report
@@ -269,10 +273,11 @@ If you prefer packaging the **React web interface** as an offline APK instead of
 | `npm run build` | Build production web & PWA bundle into `dist/` |
 | `npm run preview` | Preview the built production app locally |
 | `npm run lint` | Run TypeScript type-checking (`tsc --noEmit`) |
+| `npm test` | Run engine unit tests (Vitest) |
 | `npm run build:electron` | Prepare and build Windows Electron executables |
 | `npm run build:mobile` | Build web assets configured for Capacitor Android |
 | `npm run desktop:icon` | Regenerate desktop application icon assets |
-| `npm run clean` | Remove `dist`, `server.js`, and `release` folders |
+| `npm run clean` | Remove `dist` and `release` folders |
 | `build-windows.bat` | One-click Windows build for `QUADRA.exe` & `QUADRA-Setup.exe` |
 | `run-dev.bat` | Launch Electron directly in development mode |
 | `build-android.bat` | Optional Capacitor Android project sync/build helper |

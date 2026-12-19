@@ -1,6 +1,5 @@
 {
   "name": "QUADRA",
   "description": "QUADRA — Numerical Analysis Desktop Workbench for root finding, numerical integration, interpolation, and ordinary differential equations with live math preview, step-by-step solutions, and interactive plotting.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "requestFramePermissions": []
 }

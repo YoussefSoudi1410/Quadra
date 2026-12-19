@@ -1,4 +1,3 @@
-import { jsPDF } from 'jspdf';
 import type { StepRow } from '../engine/core/result';
 import type { TableColumn } from '../engine/registry';
 import type { SolvedRun } from './solverAdapter';
@@ -120,11 +119,13 @@ export function exportTextReport(run: SolvedRun, precision: number): void {
   );
 }
 
-export function exportPdfReport(
+export async function exportPdfReport(
   run: SolvedRun,
   precision: number,
   graphCanvas: HTMLCanvasElement | null
-): void {
+): Promise<void> {
+  // Loaded on demand so jsPDF stays out of the initial bundle.
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
