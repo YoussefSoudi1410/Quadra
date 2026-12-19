@@ -208,7 +208,8 @@ sealed class Expr {
         }
     }
 
-    fun simplify(): Expr = when (this) {
+    fun simplify(): Expr {
+        return when (this) {
         is Num, is Var, is Const -> this
         is Neg -> {
             val s = inner.simplify()
