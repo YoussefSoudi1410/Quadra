@@ -12,12 +12,12 @@ if %ERRORLEVEL% NEQ 0 (
 
 if not exist "node_modules" (
     echo Installing dependencies...
-    call npm install
+    call npm install --legacy-peer-deps
 )
 
 if not exist "node_modules\electron" (
     echo Installing Electron locally...
-    call npm install --save-dev electron
+    call npm install --save-dev --legacy-peer-deps electron
 )
 
 if not exist "electron\icon.png" (

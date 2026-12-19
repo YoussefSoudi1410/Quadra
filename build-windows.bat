@@ -24,7 +24,7 @@ node -v
 echo.
 
 echo [2/5] Installing project dependencies...
-call npm install
+call npm install --legacy-peer-deps
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] npm install failed. Check your internet connection and retry.
     pause
@@ -34,14 +34,14 @@ echo.
 
 echo [3/5] Ensuring Electron packaging tools are installed locally...
 if not exist "node_modules\electron" (
-    call npm install --save-dev electron electron-builder
+    call npm install --save-dev --legacy-peer-deps electron electron-builder
     if %ERRORLEVEL% NEQ 0 (
         echo [ERROR] Failed to install electron / electron-builder.
         pause
         exit /b 1
     )
 ) else if not exist "node_modules\electron-builder" (
-    call npm install --save-dev electron-builder
+    call npm install --save-dev --legacy-peer-deps electron-builder
     if %ERRORLEVEL% NEQ 0 (
         echo [ERROR] Failed to install electron-builder.
         pause
