@@ -68,24 +68,24 @@ jobs:
           unzip -q -o "$GRADLE_DIR/gradle.zip" -d "$GRADLE_DIR"
           echo "$GRADLE_DIR/gradle-8.10.2/bin" >> "$GITHUB_PATH"
 
-      - name: Build Debug APK
+      - name: Build Optimized Release APK
         working-directory: quadra-android
         shell: bash
         run: |
           set -o pipefail
           gradle --version
-          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/gradle-build.log"
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/gradle-build.log"
 
-      - name: Prepare QUADRA-debug.apk
+      - name: Prepare QUADRA-release.apk
         if: success()
-        run: cp quadra-android/app/build/outputs/apk/debug/app-debug.apk QUADRA-debug.apk
+        run: cp quadra-android/app/build/outputs/apk/release/app-release.apk QUADRA-release.apk
 
-      - name: Upload QUADRA-debug.apk artifact
+      - name: Upload QUADRA-release.apk artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: QUADRA-Android-Kotlin-APK
-          path: QUADRA-debug.apk
+          path: QUADRA-release.apk
           retention-days: 30
 
       - name: Upload build error log on failure

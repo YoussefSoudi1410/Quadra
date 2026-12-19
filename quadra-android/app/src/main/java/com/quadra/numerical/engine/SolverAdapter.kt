@@ -46,7 +46,8 @@ object SolverAdapter {
                     extra = res.extra.copy(
                         func = parsed.f,
                         dfunc = parsed.df,
-                        derivativeText = parsed.derivativeText
+                        derivativeText = parsed.derivativeText,
+                        derivativeExpr = parsed.derivativeExpr
                     )
                 )
             }
@@ -73,7 +74,8 @@ object SolverAdapter {
                     extra = res.extra.copy(
                         func = parsed.f,
                         dfunc = parsed.df,
-                        derivativeText = parsed.derivativeText
+                        derivativeText = parsed.derivativeText,
+                        derivativeExpr = parsed.derivativeExpr
                     )
                 )
             }

@@ -85,6 +85,49 @@ sealed class Expr {
         is Call -> evalCall(name, args.map { it.eval(vars) })
     }
 
+    /** Zero-allocation fast evaluator for functions of x and y (used by solvers & graph plotting). */
+    fun evalXY(x: Double, y: Double = 0.0): Double = when (this) {
+        is Num -> value
+        is Const -> when (name) {
+            "e" -> E
+            "pi" -> PI
+            else -> throw InvalidInputError("Unknown constant: $name")
+        }
+        is Var -> when (name) {
+            "x" -> x
+            "y" -> y
+            else -> throw InvalidInputError("Missing variable: $name")
+        }
+        is Neg -> -inner.evalXY(x, y)
+        is BinOp -> {
+            val l = left.evalXY(x, y)
+            val r = right.evalXY(x, y)
+            val res = when (op) {
+                '+' -> l + r
+                '-' -> l - r
+                '*' -> l * r
+                '/' -> {
+                    if (r == 0.0) throw ArithmeticException("division by zero")
+                    l / r
+                }
+                '^' -> {
+                    if (l < 0.0 && r != floor(r)) throw ArithmeticException("complex result (domain error)")
+                    l.pow(r)
+                }
+                else -> throw InvalidInputError("Unsupported operator: $op")
+            }
+            if (res.isNaN()) throw ArithmeticException("undefined (NaN)")
+            if (!res.isFinite()) throw ArithmeticException("overflow or division by zero")
+            res
+        }
+        is Call -> {
+            if (args.isEmpty()) throw InvalidInputError("Function '$name' requires arguments")
+            val v = args[0].evalXY(x, y)
+            val baseArg = if (name == "log" && args.size >= 2) args[1].evalXY(x, y) else Double.NaN
+            evalCallFast(name, v, baseArg)
+        }
+    }
+
     fun symbols(out: MutableSet<String> = mutableSetOf()): MutableSet<String> {
         when (this) {
             is Var -> out.add(name)
@@ -381,6 +424,77 @@ private fun evalCall(name: String, args: List<Double>): Double {
     return res
 }
 
+private fun evalCallFast(name: String, v: Double, logBase: Double): Double {
+    val res = when (name) {
+        "sin" -> sin(v)
+        "cos" -> cos(v)
+        "tan" -> tan(v)
+        "cot" -> {
+            val t = tan(v)
+            if (t == 0.0) throw ArithmeticException("division by zero")
+            1.0 / t
+        }
+        "sec" -> {
+            val c = cos(v)
+            if (c == 0.0) throw ArithmeticException("division by zero")
+            1.0 / c
+        }
+        "csc" -> {
+            val s = sin(v)
+            if (s == 0.0) throw ArithmeticException("division by zero")
+            1.0 / s
+        }
+        "asin" -> {
+            if (v < -1.0 || v > 1.0) throw ArithmeticException("math domain error")
+            asin(v)
+        }
+        "acos" -> {
+            if (v < -1.0 || v > 1.0) throw ArithmeticException("math domain error")
+            acos(v)
+        }
+        "atan" -> atan(v)
+        "sinh" -> sinh(v)
+        "cosh" -> cosh(v)
+        "tanh" -> tanh(v)
+        "asinh" -> asinh(v)
+        "acosh" -> {
+            if (v < 1.0) throw ArithmeticException("math domain error")
+            acosh(v)
+        }
+        "atanh" -> {
+            if (v <= -1.0 || v >= 1.0) throw ArithmeticException("math domain error")
+            atanh(v)
+        }
+        "exp" -> exp(v)
+        "ln" -> {
+            if (v <= 0.0) throw ArithmeticException("math domain error")
+            ln(v)
+        }
+        "log" -> {
+            if (v <= 0.0) throw ArithmeticException("math domain error")
+            if (!logBase.isNaN()) {
+                if (logBase <= 0.0 || logBase == 1.0) throw ArithmeticException("math domain error")
+                ln(v) / ln(logBase)
+            } else {
+                ln(v)
+            }
+        }
+        "sqrt" -> {
+            if (v < 0.0) throw ArithmeticException("math domain error")
+            sqrt(v)
+        }
+        "cbrt" -> java.lang.Math.cbrt(v)
+        "abs", "Abs" -> abs(v)
+        "floor" -> floor(v)
+        "ceiling", "ceil" -> ceil(v)
+        "sign" -> sign(v)
+        else -> throw InvalidInputError("Unknown function: $name")
+    }
+    if (res.isNaN()) throw ArithmeticException("undefined (NaN)")
+    if (!res.isFinite()) throw ArithmeticException("overflow or division by zero")
+    return res
+}
+
 private enum class TokType { NUM, IDENT, OP, LPAREN, RPAREN, COMMA }
 private data class Token(val type: TokType, val text: String)
 
@@ -640,30 +754,32 @@ object MathParser {
 
     fun parseFunction(text: String): (Double) -> Double {
         val expr = parseToExpr(text, setOf("x"))
-        return { x -> expr.eval(mapOf("x" to x)) }
+        return { x -> expr.evalXY(x) }
     }
 
     data class FunctionWithDerivative(
         val f: (Double) -> Double,
         val df: (Double) -> Double,
         val derivativeText: String,
-        val functionText: String
+        val functionText: String,
+        val derivativeExpr: Expr
     )
 
     fun parseFunctionAndDerivative(text: String): FunctionWithDerivative {
         val expr = parseToExpr(text, setOf("x"))
         val deriv = expr.differentiate("x").simplify()
         return FunctionWithDerivative(
-            f = { x -> expr.eval(mapOf("x" to x)) },
-            df = { x -> deriv.eval(mapOf("x" to x)) },
+            f = { x -> expr.evalXY(x) },
+            df = { x -> deriv.evalXY(x) },
             derivativeText = deriv.toPrettyString(),
-            functionText = expr.toPrettyString()
+            functionText = expr.toPrettyString(),
+            derivativeExpr = deriv
         )
     }
 
     fun parseFunctionXY(text: String): (Double, Double) -> Double {
         val expr = parseToExpr(text, setOf("x", "y"))
-        return { x, y -> expr.eval(mapOf("x" to x, "y" to y)) }
+        return { x, y -> expr.evalXY(x, y) }
     }
 
     fun parseNumber(input: String): Double {

@@ -23,6 +23,7 @@ data class SolverExtra(
     val func: ((Double) -> Double)? = null,
     val dfunc: ((Double) -> Double)? = null,
     val derivativeText: String? = null,
+    val derivativeExpr: Expr? = null,
     val coefficients: List<Double> = emptyList(),
     val xs: List<Double> = emptyList(),
     val ys: List<Double> = emptyList(),

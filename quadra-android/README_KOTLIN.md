@@ -23,13 +23,13 @@
 
 ---
 
-## كيف تطلع ملف `QUADRA-debug.apk`؟
+## كيف تطلع ملف `QUADRA-release.apk`؟
 
 ### الطريقة 1 (الأسهل — بدون Android Studio نهائياً): عبر GitHub Actions
 1. ارفع المشروع إلى GitHub (المشروع يحتوي بالفعل على ملف `.github/workflows/build-android-apk.yml`).
 2. افتح المستودع على GitHub ثم تبويب **Actions**.
 3. اختر **Build QUADRA Android APK (Kotlin)** (سيعمل تلقائياً عند رفع مجلد `quadra-android/` أو اضغط **Run workflow**).
-4. بعد انتهاء البناء (حوالي 3–5 دقائق)، انزل لقسم **Artifacts** واضغط على **`QUADRA-Android-Kotlin-APK`** لتنزيل ملف **`QUADRA-debug.apk`** وتثبيته مباشرة على موبايلك.
+4. بعد انتهاء البناء (حوالي 3–5 دقائق)، انزل لقسم **Artifacts** واضغط على **`QUADRA-Android-Kotlin-APK`** لتنزيل ملف **`QUADRA-release.apk`** وتثبيته مباشرة على موبايلك.
 
 ### الطريقة 2: عبر Android Studio على جهازك
 1. افتح **Android Studio** (إصدار Ladybug / 2024.2 أو أحدث مع JDK 17).

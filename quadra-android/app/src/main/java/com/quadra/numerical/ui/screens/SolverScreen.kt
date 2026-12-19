@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,11 +39,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,10 +62,18 @@ import com.quadra.numerical.engine.core.formatFixed
 import com.quadra.numerical.ui.components.FormulaCard
 import com.quadra.numerical.ui.components.InteractiveGraph
 import com.quadra.numerical.ui.components.IterationTable
+import com.quadra.numerical.ui.components.MathExprView
+import com.quadra.numerical.ui.components.MathPreviewCard
 import com.quadra.numerical.ui.theme.QuadraAmber
 import com.quadra.numerical.ui.theme.QuadraEmerald
 import com.quadra.numerical.ui.theme.QuadraRose
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
+
+private val VARS_X = setOf("x")
+private val VARS_XY = setOf("x", "y")
 
 @Composable
 fun SolverScreen(
@@ -73,7 +85,9 @@ fun SolverScreen(
     onSaveHistory: (HistoryEntry) -> Unit
 ) {
     val context = LocalContext.current
-    val def = MethodRegistry.get(methodId)
+    val scope = rememberCoroutineScope()
+    val def = remember(methodId) { MethodRegistry.get(methodId) }
+    val siblings = remember(def.category) { MethodRegistry.byCategory(def.category) }
 
     var params by remember(methodId, initialParams) {
         mutableStateOf(
@@ -93,19 +107,50 @@ fun SolverScreen(
         )
     }
     var result by remember(methodId) { mutableStateOf<SolverResult?>(null) }
+    var solvedBounds by remember(methodId) { mutableStateOf<Pair<Double, Double>?>(null) }
     var errorMessage by remember(methodId) { mutableStateOf<String?>(null) }
+    var isSolving by remember(methodId) { mutableStateOf(false) }
 
-    fun executeSolve(recordHistory: Boolean) {
+    suspend fun runSolveAsync(
+        snapshotParams: Map<String, String>,
+        snapshotPoints: List<XYPointInput>,
+        recordHistory: Boolean
+    ) {
+        isSolving = true
         errorMessage = null
-        try {
-            val solved = SolverAdapter.run(methodId, params, points)
+        val outcome = withContext(Dispatchers.Default) {
+            try {
+                val solved = SolverAdapter.run(methodId, snapshotParams, snapshotPoints)
+                val bounds = if (def.category == MethodCategory.INTEGRATION) {
+                    try {
+                        MathParser.parseNumber(snapshotParams["a"].orEmpty()) to
+                            MathParser.parseNumber(snapshotParams["b"].orEmpty())
+                    } catch (_: Exception) {
+                        null
+                    }
+                } else {
+                    null
+                }
+                Triple(solved, bounds, null as String?)
+            } catch (e: Exception) {
+                Triple(null as SolverResult?, null as Pair<Double, Double>?, e.message ?: "Calculation failed")
+            }
+        }
+        val (solved, bounds, err) = outcome
+        isSolving = false
+        if (err != null) {
+            result = null
+            solvedBounds = null
+            errorMessage = err
+        } else if (solved != null) {
             result = solved
+            solvedBounds = bounds
             if (recordHistory) {
                 val label = when (def.category) {
-                    MethodCategory.INTERPOLATION -> "${points.size} pts" +
-                        (params["xEval"]?.takeIf { it.isNotBlank() }?.let { " @ x=$it" } ?: "")
-                    MethodCategory.ODE -> "y' = ${params["expr"].orEmpty()}"
-                    else -> params["expr"].orEmpty()
+                    MethodCategory.INTERPOLATION -> "${snapshotPoints.size} pts" +
+                        (snapshotParams["xEval"]?.takeIf { it.isNotBlank() }?.let { " @ x=$it" } ?: "")
+                    MethodCategory.ODE -> "y' = ${snapshotParams["expr"].orEmpty()}"
+                    else -> snapshotParams["expr"].orEmpty()
                 }
                 val resText = solved.value?.let { formatFixed(it, settings.precisionDigits) } ?: "Polynomial"
                 onSaveHistory(
@@ -117,28 +162,17 @@ fun SolverScreen(
                         message = solved.message,
                         converged = solved.converged,
                         timestamp = System.currentTimeMillis(),
-                        params = params.toMap(),
-                        points = points.toList()
+                        params = snapshotParams.toMap(),
+                        points = snapshotPoints.toList()
                     )
                 )
             }
-        } catch (e: Exception) {
-            result = null
-            errorMessage = e.message ?: "Calculation failed"
         }
     }
 
-    // Automatically run initial preview when opening a method
+    // Automatically run initial preview off the main thread when opening a method
     LaunchedEffect(methodId, initialParams, initialPoints) {
-        executeSolve(recordHistory = false)
-    }
-
-    val integrationBounds: Pair<Double, Double>? = remember(def.category, params) {
-        if (def.category == MethodCategory.INTEGRATION) {
-            runCatching {
-                MathParser.parseNumber(params["a"].orEmpty()) to MathParser.parseNumber(params["b"].orEmpty())
-            }.getOrNull()
-        } else null
+        runSolveAsync(params, points, recordHistory = false)
     }
 
     LazyColumn(
@@ -147,12 +181,12 @@ fun SolverScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Quick method switcher row within same category
-        item {
+        item(key = "switcher") {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MethodRegistry.byCategory(def.category).forEach { sibling ->
+                siblings.forEach { sibling ->
                     FilterChip(
                         selected = sibling.id == methodId,
                         onClick = { onChangeMethod(sibling.id) },
@@ -162,7 +196,7 @@ fun SolverScreen(
             }
         }
 
-        item {
+        item(key = "header") {
             Column {
                 Text(def.name, style = MaterialTheme.typography.headlineSmall)
                 Text(
@@ -174,13 +208,13 @@ fun SolverScreen(
             }
         }
 
-        item {
+        item(key = "formula") {
             FormulaCard(label = "Governing Formula", formula = def.formula, subtitle = def.convergence)
         }
 
         // Presets
         if (def.presets.isNotEmpty()) {
-            item {
+            item(key = "presets") {
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -202,8 +236,8 @@ fun SolverScreen(
             }
         }
 
-        // Dynamic Inputs Card
-        item {
+        // Dynamic Inputs Card with Live Native Math Preview
+        item(key = "inputs") {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -217,13 +251,20 @@ fun SolverScreen(
                     when (def.category) {
                         MethodCategory.ROOT_FINDING -> {
                             val fnLabel = if (methodId == MethodId.FIXED_POINT) "g(x) — rearranged x = g(x)" else "Function f(x)"
+                            val previewPrefix = if (methodId == MethodId.FIXED_POINT) "g(x)" else "f(x)"
+                            val exprText = params["expr"].orEmpty()
                             OutlinedTextField(
-                                value = params["expr"].orEmpty(),
+                                value = exprText,
                                 onValueChange = { params = params + ("expr" to it) },
                                 label = { Text(fnLabel) },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 shape = RoundedCornerShape(10.dp)
+                            )
+                            MathPreviewCard(
+                                prefix = previewPrefix,
+                                expression = exprText,
+                                allowedVars = VARS_X
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 when (methodId) {
@@ -261,13 +302,19 @@ fun SolverScreen(
                         }
 
                         MethodCategory.INTEGRATION -> {
+                            val exprText = params["expr"].orEmpty()
                             OutlinedTextField(
-                                value = params["expr"].orEmpty(),
+                                value = exprText,
                                 onValueChange = { params = params + ("expr" to it) },
                                 label = { Text("Integrand f(x)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 shape = RoundedCornerShape(10.dp)
+                            )
+                            MathPreviewCard(
+                                prefix = "f(x)",
+                                expression = exprText,
+                                allowedVars = VARS_X
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ParamField("a", params["a"].orEmpty(), Modifier.weight(1f)) {
@@ -322,13 +369,19 @@ fun SolverScreen(
                         }
 
                         MethodCategory.ODE -> {
+                            val exprText = params["expr"].orEmpty()
                             OutlinedTextField(
-                                value = params["expr"].orEmpty(),
+                                value = exprText,
                                 onValueChange = { params = params + ("expr" to it) },
                                 label = { Text("Slope function f(x, y) for y′ = f(x, y)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 shape = RoundedCornerShape(10.dp)
+                            )
+                            MathPreviewCard(
+                                prefix = "y′",
+                                expression = exprText,
+                                allowedVars = VARS_XY
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 ParamField("x₀", params["x0"].orEmpty(), Modifier.weight(1f)) {
@@ -346,39 +399,62 @@ fun SolverScreen(
                                     params = params + ("xEnd" to it)
                                 }
                             }
+                            val exactText = params["exactExpr"].orEmpty()
                             OutlinedTextField(
-                                value = params["exactExpr"].orEmpty(),
+                                value = exactText,
                                 onValueChange = { params = params + ("exactExpr" to it) },
                                 label = { Text("Exact solution y(x) (optional)") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                                 shape = RoundedCornerShape(10.dp)
                             )
+                            if (exactText.isNotBlank()) {
+                                MathPreviewCard(
+                                    prefix = "y(x)",
+                                    expression = exactText,
+                                    allowedVars = VARS_X
+                                )
+                            }
                         }
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
-                            onClick = { executeSolve(recordHistory = true) },
+                            onClick = {
+                                val pSnap = params.toMap()
+                                val ptsSnap = points.toList()
+                                scope.launch { runSolveAsync(pSnap, ptsSnap, recordHistory = true) }
+                            },
+                            enabled = !isSolving,
                             modifier = Modifier.weight(1f).height(48.dp),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Solve & Save")
+                            if (isSolving) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text("Solving…")
+                            } else {
+                                Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Solve & Save")
+                            }
                         }
-                        if (result != null) {
+                        val shareRes = result
+                        if (shareRes != null) {
                             OutlinedButton(
                                 onClick = {
-                                    val r = result!!
                                     val report = buildString {
                                         appendLine("QUADRA — ${def.name}")
                                         appendLine("Formula: ${def.formula}")
-                                        r.value?.let { appendLine("Result: ${formatFixed(it, settings.precisionDigits)}") }
-                                        r.extra.derivativeText?.let { appendLine("Symbolic Derivative: $it") }
-                                        r.extra.polynomial?.let { appendLine("Polynomial: P(x) = $it") }
-                                        appendLine("Status: ${r.message}")
-                                        appendLine("Iterations/Steps: ${r.steps.size}")
+                                        shareRes.value?.let { appendLine("Result: ${formatFixed(it, settings.precisionDigits)}") }
+                                        shareRes.extra.derivativeText?.let { appendLine("Symbolic Derivative: $it") }
+                                        shareRes.extra.polynomial?.let { appendLine("Polynomial: P(x) = $it") }
+                                        appendLine("Status: ${shareRes.message}")
+                                        appendLine("Iterations/Steps: ${shareRes.steps.size}")
                                     }
                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/plain"
@@ -400,7 +476,7 @@ fun SolverScreen(
 
         // Error card
         if (errorMessage != null) {
-            item {
+            item(key = "error") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -422,7 +498,7 @@ fun SolverScreen(
         // Result card
         val res = result
         if (res != null) {
-            item {
+            item(key = "result") {
                 val accent = if (res.converged) QuadraEmerald else QuadraAmber
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -460,14 +536,39 @@ fun SolverScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 6.dp)
                         )
-                        res.extra.derivativeText?.let { deriv ->
-                            Text(
-                                text = if (methodId == MethodId.FIXED_POINT) "g′(x) = $deriv" else "f′(x) = $deriv",
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 8.dp)
-                            )
+                        val derivExpr = res.extra.derivativeExpr
+                        val derivText = res.extra.derivativeText
+                        if (derivExpr != null || derivText != null) {
+                            val dLabel = if (methodId == MethodId.FIXED_POINT) "g′(x) = " else "f′(x) = "
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(top = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = dLabel,
+                                    fontFamily = FontFamily.Serif,
+                                    fontStyle = FontStyle.Italic,
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                if (derivExpr != null) {
+                                    MathExprView(
+                                        expr = derivExpr,
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                } else {
+                                    Text(
+                                        text = derivText.orEmpty(),
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
                         }
                         res.extra.polynomial?.let { poly ->
                             Text(
@@ -483,35 +584,39 @@ fun SolverScreen(
             }
 
             // Interactive Canvas Graph
-            item {
-                Text("Interactive Plot", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(6.dp))
-                InteractiveGraph(
-                    methodId = methodId,
-                    category = def.category,
-                    result = res,
-                    integrationBounds = integrationBounds
-                )
+            item(key = "graph") {
+                Column {
+                    Text("Interactive Plot", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(6.dp))
+                    InteractiveGraph(
+                        methodId = methodId,
+                        category = def.category,
+                        result = res,
+                        integrationBounds = solvedBounds
+                    )
+                }
             }
 
             // Step/Iteration Table
             if (res.steps.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "Step Table (${res.steps.size} rows)",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    IterationTable(
-                        columns = def.columns,
-                        rows = res.steps,
-                        precisionDigits = settings.precisionDigits
-                    )
+                item(key = "table") {
+                    Column {
+                        Text(
+                            text = "Step Table (${res.steps.size} rows)",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        IterationTable(
+                            columns = def.columns,
+                            rows = res.steps,
+                            precisionDigits = settings.precisionDigits
+                        )
+                    }
                 }
             }
         }
 
-        item { Spacer(Modifier.height(16.dp)) }
+        item(key = "bottom_spacer") { Spacer(Modifier.height(16.dp)) }
     }
 }
 
