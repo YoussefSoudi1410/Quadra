@@ -10,7 +10,7 @@ on:
 
 jobs:
   build-apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
@@ -23,23 +23,50 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK 35
-        uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
-
-      - name: Configure local.properties
+        shell: bash
         run: |
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          echo "Using Android SDK at: $SDK_DIR"
+          if [ -z "$SDK_DIR" ] || [ ! -d "$SDK_DIR" ]; then
+            for candidate in /usr/local/lib/android/sdk "$HOME/Android/Sdk"; do
+              if [ -d "$candidate" ]; then
+                SDK_DIR="$candidate"
+                break
+              fi
+            done
+          fi
+          if [ -z "$SDK_DIR" ] || [ ! -d "$SDK_DIR" ]; then
+            echo "ERROR: Could not locate Android SDK directory" >&2
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
           echo "sdk.dir=$SDK_DIR" > quadra-android/local.properties
+          echo "Using Android SDK: $SDK_DIR"
 
-      - name: Set up Gradle 8.10.2
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.10.2'
+          SDKMGR="$(command -v sdkmanager || find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+          if [ -n "$SDKMGR" ]; then
+            echo "Using sdkmanager: $SDKMGR"
+            set +o pipefail
+            yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+            set -o pipefail
+            if [ ! -d "$SDK_DIR/platforms/android-35" ] || [ ! -d "$SDK_DIR/build-tools/35.0.0" ]; then
+              "$SDKMGR" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+            fi
+          else
+            echo "WARNING: sdkmanager not found, checking preinstalled SDK 35..."
+          fi
+
+          ls -la "$SDK_DIR/platforms" || true
+          ls -la "$SDK_DIR/build-tools" || true
+
+      - name: Install Gradle 8.10.2
+        shell: bash
+        run: |
+          GRADLE_DIR="$RUNNER_TEMP/gradle"
+          mkdir -p "$GRADLE_DIR"
+          curl -fsSL "https://services.gradle.org/distributions/gradle-8.10.2-bin.zip" -o "$GRADLE_DIR/gradle.zip"
+          unzip -q -o "$GRADLE_DIR/gradle.zip" -d "$GRADLE_DIR"
+          echo "$GRADLE_DIR/gradle-8.10.2/bin" >> "$GITHUB_PATH"
 
       - name: Build Debug APK
         working-directory: quadra-android
