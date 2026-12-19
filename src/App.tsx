@@ -38,6 +38,8 @@ import {
 } from './services/settingsStore';
 import type { SolvedRun } from './services/solverAdapter';
 import { QuadraLogo } from './components/QuadraLogo';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { DashboardView } from './views/DashboardView';
 import { WorkspaceView } from './views/WorkspaceView';
 import { EquationSolverView } from './views/EquationSolverView';
@@ -69,6 +71,17 @@ const NAV_ITEMS: Array<{
   { id: 'formulas', label: 'Formula Library', icon: BookOpen },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'about', label: 'About', icon: Info },
+];
+
+const MOBILE_TABS: Array<{
+  id: AppView;
+  label: string;
+  icon: typeof LayoutDashboard;
+}> = [
+  { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+  { id: 'workspace', label: 'Methods', icon: Calculator },
+  { id: 'solver', label: 'Explorer', icon: FunctionSquare },
+  { id: 'history', label: 'History', icon: Clock },
 ];
 
 export default function App() {
@@ -253,6 +266,7 @@ export default function App() {
 
         {/* Sidebar Footer Controls */}
         <div className="p-2.5 border-t border-slate-200 dark:border-slate-800 space-y-1">
+          <PWAInstallButton variant="sidebar" collapsed={collapsed} />
           <button
             type="button"
             onClick={toggleTheme}
@@ -293,37 +307,37 @@ export default function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Compact mobile/utility top header */}
-        <header className="lg:hidden sticky top-0 z-30 h-14 px-4 flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0E1320]/95 backdrop-blur-sm">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="p-2 -ml-2 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-              aria-label="Open navigation menu"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <span className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              QUADRA
-            </span>
-          </div>
-
+        {/* Compact mobile top header (48px) */}
+        <header className="lg:hidden sticky top-0 z-30 h-12 pt-safe px-3.5 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0E1320]/95 backdrop-blur-md">
           <button
             type="button"
-            onClick={toggleTheme}
-            className="p-2 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-            aria-label="Toggle theme"
+            onClick={() => navigate('dashboard')}
+            className="flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {settings.theme === 'dark' ? (
-              <Sun className="w-4 h-4" />
-            ) : (
-              <Moon className="w-4 h-4" />
-            )}
+            <QuadraLogo size={24} />
+            <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              QUADRA
+            </span>
           </button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <PWAInstallButton variant="compact" />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              aria-label="Toggle theme"
+            >
+              {settings.theme === 'dark' ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </button>
+          </div>
         </header>
 
-        <main className="flex-1 p-5 sm:p-7 lg:p-8 min-w-0">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 min-w-0">
           {view === 'dashboard' && (
             <DashboardView
               history={history}
@@ -393,6 +407,49 @@ export default function App() {
           {view === 'about' && <AboutView />}
         </main>
       </div>
+
+      {/* Fixed Mobile Bottom Navigation Bar (56px + safe area) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0E1320]/95 backdrop-blur-md pb-safe"
+      >
+        <div className="grid grid-cols-5 h-14 items-center">
+          {MOBILE_TABS.map((tabItem) => {
+            const Icon = tabItem.icon;
+            const active = view === tabItem.id;
+            return (
+              <button
+                key={tabItem.id}
+                type="button"
+                onClick={() => navigate(tabItem.id)}
+                className={`h-full min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'text-blue-600 dark:text-blue-400'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span className="truncate">{tabItem.label}</span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className={`h-full min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
+              ['saved', 'formulas', 'settings', 'about'].includes(view)
+                ? 'text-blue-600 dark:text-blue-400'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            <Menu className="w-5 h-5" />
+            <span>More</span>
+          </button>
+        </div>
+      </nav>
+
+      <OfflineIndicator />
     </div>
   );
 }

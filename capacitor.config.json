@@ -1,0 +1,29 @@
+{
+  "appId": "com.quadra.numerical",
+  "appName": "QUADRA",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#0B0E17",
+  "android": {
+    "backgroundColor": "#0B0E17",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "backgroundColor": "#0B0E17",
+    "contentInset": "automatic"
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0F172A"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "backgroundColor": "#0B0E17",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    }
+  }
+}

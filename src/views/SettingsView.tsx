@@ -3,6 +3,7 @@ import { Download, Moon, Sun, Trash2, Upload } from 'lucide-react';
 import type { QuadraSettings } from '../services/settingsStore';
 import { exportHistoryJson } from '../services/historyStore';
 import { triggerFileDownload } from '../services/exportService';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 
 interface SettingsViewProps {
   settings: QuadraSettings;
@@ -56,6 +57,22 @@ export function SettingsView({
           database backups.
         </p>
       </div>
+
+      {/* Install Mobile / Offline App */}
+      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            Mobile &amp; Offline App (PWA)
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Install QUADRA on Android or iPhone home screen to launch full-screen with
+            all 14 numerical solvers and KaTeX math fonts available offline.
+          </p>
+        </div>
+        <div className="shrink-0">
+          <PWAInstallButton variant="card" />
+        </div>
+      </section>
 
       {/* Appearance */}
       <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] p-5 space-y-4">

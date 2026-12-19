@@ -15,20 +15,18 @@ export function QuadraLogo({ size = 28, className = '' }: QuadraLogoProps) {
       aria-hidden="true"
     >
       <rect width="36" height="36" rx="8" className="fill-slate-900 dark:fill-blue-600" />
-      {/* Subtle coordinate crosshair */}
-      <line x1="7" y1="22" x2="29" y2="22" stroke="white" strokeOpacity="0.32" strokeWidth="1.25" strokeLinecap="round" />
-      <line x1="18" y1="7" x2="18" y2="29" stroke="white" strokeOpacity="0.32" strokeWidth="1.25" strokeLinecap="round" />
-      {/* Quadratic curve intercepting x-axis */}
+      <line x1="7" y1="22" x2="29" y2="22" stroke="white" strokeOpacity="0.34" strokeWidth="1.2" strokeLinecap="round" />
+      <line x1="18" y1="7" x2="18" y2="29" stroke="white" strokeOpacity="0.34" strokeWidth="1.2" strokeLinecap="round" />
+      {/* Parabola crossing x-axis (y=22) with exact Bézier intercept nodes */}
       <path
-        d="M8.5 9.5 Q18 31 27.5 9.5"
+        d="M8.5 8.5 Q18 39 27.5 8.5"
         stroke="white"
-        strokeWidth="2.4"
+        strokeWidth="2.3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {/* Exact root intercept dot */}
-      <circle cx="12.7" cy="22" r="2.2" className="fill-blue-400 dark:fill-white" />
-      <circle cx="23.3" cy="22" r="2.2" className="fill-blue-400 dark:fill-white" />
+      <circle cx="13.79" cy="22" r="2.0" className="fill-blue-400 dark:fill-white" />
+      <circle cx="22.21" cy="22" r="2.0" className="fill-blue-400 dark:fill-white" />
     </svg>
   );
 }

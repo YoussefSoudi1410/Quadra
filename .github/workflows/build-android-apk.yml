@@ -1,0 +1,51 @@
+name: Build QUADRA Android APK (Kotlin)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'quadra-android/**'
+      - '.github/workflows/build-android-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure Android SDK 35 is installed
+        run: |
+          if [ -z "$ANDROID_HOME" ]; then
+            echo "ANDROID_HOME is not set" >&2
+            exit 1
+          fi
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build Debug APK
+        working-directory: quadra-android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare QUADRA.apk
+        run: cp quadra-android/app/build/outputs/apk/debug/app-debug.apk QUADRA-debug.apk
+
+      - name: Upload QUADRA-debug.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QUADRA-Android-Kotlin-APK
+          path: QUADRA-debug.apk
+          retention-days: 30

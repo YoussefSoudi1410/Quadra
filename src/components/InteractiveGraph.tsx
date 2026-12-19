@@ -781,8 +781,30 @@ export const InteractiveGraph = forwardRef<HTMLCanvasElement, InteractiveGraphPr
       zoomBy(e.deltaY > 0 ? 1.18 : 0.85, rx, ry);
     };
 
+    const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+    const pinchRef = useRef<{ dist: number; vp: Viewport; cxRatio: number; cyRatio: number } | null>(null);
+
     const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
       e.currentTarget.setPointerCapture(e.pointerId);
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointersRef.current.size === 2) {
+        const pts = Array.from(activePointersRef.current.values());
+        const rect = e.currentTarget.getBoundingClientRect();
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const mx = (pts[0].x + pts[1].x) / 2;
+        const my = (pts[0].y + pts[1].y) / 2;
+        pinchRef.current = {
+          dist: Math.max(dist, 10),
+          vp: viewport,
+          cxRatio: (mx - rect.left) / rect.width,
+          cyRatio: (my - rect.top) / rect.height,
+        };
+        setIsDragging(false);
+        dragStartRef.current = null;
+        return;
+      }
+
       setIsDragging(true);
       dragStartRef.current = { x: e.clientX, y: e.clientY, vp: viewport };
     };
@@ -791,6 +813,30 @@ export const InteractiveGraph = forwardRef<HTMLCanvasElement, InteractiveGraphPr
       const rect = e.currentTarget.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
+
+      if (activePointersRef.current.has(e.pointerId)) {
+        activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      if (activePointersRef.current.size === 2 && pinchRef.current) {
+        const pts = Array.from(activePointersRef.current.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const scale = pinchRef.current.dist / Math.max(dist, 10);
+        const vp = pinchRef.current.vp;
+        const cx = vp.xMin + (vp.xMax - vp.xMin) * pinchRef.current.cxRatio;
+        const cy = vp.yMin + (vp.yMax - vp.yMin) * (1 - pinchRef.current.cyRatio);
+        const halfW = ((vp.xMax - vp.xMin) * scale) / 2;
+        const halfH = ((vp.yMax - vp.yMin) * scale) / 2;
+        if (halfW >= 1e-9 && halfW <= 1e8 && halfH >= 1e-9 && halfH <= 1e8) {
+          setViewport({
+            xMin: cx - halfW,
+            xMax: cx + halfW,
+            yMin: cy - halfH,
+            yMax: cy + halfH,
+          });
+        }
+        return;
+      }
 
       if (isDragging && dragStartRef.current) {
         const dx = e.clientX - dragStartRef.current.x;
@@ -822,9 +868,15 @@ export const InteractiveGraph = forwardRef<HTMLCanvasElement, InteractiveGraphPr
       setHover({ px, py, wx, wy, fx });
     };
 
-    const handlePointerUp = () => {
-      setIsDragging(false);
-      dragStartRef.current = null;
+    const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+      activePointersRef.current.delete(e.pointerId);
+      if (activePointersRef.current.size < 2) {
+        pinchRef.current = null;
+      }
+      if (activePointersRef.current.size === 0) {
+        setIsDragging(false);
+        dragStartRef.current = null;
+      }
     };
 
     return (
@@ -913,15 +965,18 @@ export const InteractiveGraph = forwardRef<HTMLCanvasElement, InteractiveGraphPr
           <canvas
             ref={canvasRef}
             style={{ width: '100%', height: `${height}px` }}
-            className={`block ${isDragging ? 'cursor-grabbing' : 'cursor-crosshair'}`}
+            className={`block touch-none ${isDragging ? 'cursor-grabbing' : 'cursor-crosshair'}`}
             onWheel={handleWheel}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
             onPointerLeave={() => {
-              setHover(null);
-              setIsDragging(false);
-              dragStartRef.current = null;
+              if (activePointersRef.current.size === 0) {
+                setHover(null);
+                setIsDragging(false);
+                dragStartRef.current = null;
+              }
             }}
           />
           {!run && !previewFn && (
