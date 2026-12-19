@@ -208,59 +208,61 @@ sealed class Expr {
         }
     }
 
-    fun simplify(): Expr = when (this) {
-        is Num, is Var, is Const -> this
-        is Neg -> {
-            val s = inner.simplify()
-            when (s) {
-                is Num -> Num(if (s.value == 0.0) 0.0 else -s.value)
-                is Neg -> s.inner
-                else -> Neg(s)
+    fun simplify(): Expr {
+        return when (this) {
+            is Num, is Var, is Const -> this
+            is Neg -> {
+                val s = inner.simplify()
+                when (s) {
+                    is Num -> Num(if (s.value == 0.0) 0.0 else -s.value)
+                    is Neg -> s.inner
+                    else -> Neg(s)
+                }
             }
-        }
-        is Call -> Call(name, args.map { it.simplify() })
-        is BinOp -> {
-            val l = left.simplify()
-            val r = right.simplify()
-            if (l is Num && r is Num) {
-                val evaluated = runCatching { BinOp(op, l, r).eval(emptyMap()) }.getOrNull()
-                if (evaluated != null && evaluated.isFinite()) return Num(evaluated)
-            }
-            when (op) {
-                '+' -> when {
-                    l is Num && l.value == 0.0 -> r
-                    r is Num && r.value == 0.0 -> l
-                    r is Neg -> BinOp('-', l, r.inner).simplify()
-                    else -> BinOp('+', l, r)
+            is Call -> Call(name, args.map { it.simplify() })
+            is BinOp -> {
+                val l = left.simplify()
+                val r = right.simplify()
+                if (l is Num && r is Num) {
+                    val evaluated = runCatching { BinOp(op, l, r).eval(emptyMap()) }.getOrNull()
+                    if (evaluated != null && evaluated.isFinite()) return Num(evaluated)
                 }
-                '-' -> when {
-                    r is Num && r.value == 0.0 -> l
-                    l is Num && l.value == 0.0 -> Neg(r).simplify()
-                    r is Neg -> BinOp('+', l, r.inner).simplify()
-                    l == r -> Num(0.0)
-                    else -> BinOp('-', l, r)
+                when (op) {
+                    '+' -> when {
+                        l is Num && l.value == 0.0 -> r
+                        r is Num && r.value == 0.0 -> l
+                        r is Neg -> BinOp('-', l, r.inner).simplify()
+                        else -> BinOp('+', l, r)
+                    }
+                    '-' -> when {
+                        r is Num && r.value == 0.0 -> l
+                        l is Num && l.value == 0.0 -> Neg(r).simplify()
+                        r is Neg -> BinOp('+', l, r.inner).simplify()
+                        l == r -> Num(0.0)
+                        else -> BinOp('-', l, r)
+                    }
+                    '*' -> when {
+                        (l is Num && l.value == 0.0) || (r is Num && r.value == 0.0) -> Num(0.0)
+                        l is Num && l.value == 1.0 -> r
+                        r is Num && r.value == 1.0 -> l
+                        l is Num && l.value == -1.0 -> Neg(r).simplify()
+                        r is Num && r.value == -1.0 -> Neg(l).simplify()
+                        else -> BinOp('*', l, r)
+                    }
+                    '/' -> when {
+                        l is Num && l.value == 0.0 -> Num(0.0)
+                        r is Num && r.value == 1.0 -> l
+                        l == r -> Num(1.0)
+                        else -> BinOp('/', l, r)
+                    }
+                    '^' -> when {
+                        r is Num && r.value == 0.0 -> Num(1.0)
+                        r is Num && r.value == 1.0 -> l
+                        l is Num && l.value == 1.0 -> Num(1.0)
+                        else -> BinOp('^', l, r)
+                    }
+                    else -> BinOp(op, l, r)
                 }
-                '*' -> when {
-                    (l is Num && l.value == 0.0) || (r is Num && r.value == 0.0) -> Num(0.0)
-                    l is Num && l.value == 1.0 -> r
-                    r is Num && r.value == 1.0 -> l
-                    l is Num && l.value == -1.0 -> Neg(r).simplify()
-                    r is Num && r.value == -1.0 -> Neg(l).simplify()
-                    else -> BinOp('*', l, r)
-                }
-                '/' -> when {
-                    l is Num && l.value == 0.0 -> Num(0.0)
-                    r is Num && r.value == 1.0 -> l
-                    l == r -> Num(1.0)
-                    else -> BinOp('/', l, r)
-                }
-                '^' -> when {
-                    r is Num && r.value == 0.0 -> Num(1.0)
-                    r is Num && r.value == 1.0 -> l
-                    l is Num && l.value == 1.0 -> Num(1.0)
-                    else -> BinOp('^', l, r)
-                }
-                else -> BinOp(op, l, r)
             }
         }
     }
