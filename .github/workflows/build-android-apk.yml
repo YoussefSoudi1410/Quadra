@@ -22,14 +22,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Ensure Android SDK 35 is installed
+      - name: Set up Android SDK 35
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+
+      - name: Configure local.properties
         run: |
-          if [ -z "$ANDROID_HOME" ]; then
-            echo "ANDROID_HOME is not set" >&2
-            exit 1
-          fi
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "Using Android SDK at: $SDK_DIR"
+          echo "sdk.dir=$SDK_DIR" > quadra-android/local.properties
 
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
@@ -38,14 +43,29 @@ jobs:
 
       - name: Build Debug APK
         working-directory: quadra-android
-        run: gradle assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle --version
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/gradle-build.log"
 
-      - name: Prepare QUADRA.apk
+      - name: Prepare QUADRA-debug.apk
+        if: success()
         run: cp quadra-android/app/build/outputs/apk/debug/app-debug.apk QUADRA-debug.apk
 
       - name: Upload QUADRA-debug.apk artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: QUADRA-Android-Kotlin-APK
           path: QUADRA-debug.apk
           retention-days: 30
+
+      - name: Upload build error log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: QUADRA-Build-Error-Log
+          path: gradle-build.log
+          if-no-files-found: ignore
+          retention-days: 7
