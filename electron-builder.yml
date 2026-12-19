@@ -1,0 +1,32 @@
+appId: com.quadra.numerical
+productName: QUADRA
+copyright: Copyright © QUADRA
+directories:
+  output: release
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+  - "!**/__pycache__/**"
+  - "!**/*.map"
+asar: true
+win:
+  icon: electron/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+nsis:
+  artifactName: QUADRA-Setup.exe
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: QUADRA
+  deleteAppDataOnUninstall: false
+portable:
+  artifactName: QUADRA.exe
